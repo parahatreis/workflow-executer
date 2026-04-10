@@ -11,8 +11,8 @@ import { WorkflowForm } from '../components/WorkflowForm';
 function EditSkeleton() {
   return (
     <div className="space-y-4">
-      <div className="h-10 w-full max-w-lg animate-pulse rounded-lg bg-gray-200" />
-      <div className="h-64 animate-pulse rounded-xl bg-gray-200" />
+      <div className="h-10 w-full max-w-lg animate-pulse rounded-xl bg-border/80" />
+      <div className="h-64 animate-pulse rounded-3xl bg-border/60" />
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function WorkflowEditPage() {
         <ErrorBanner message={formatApiError(wf.error)} />
         <Link
           to="/"
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+          className="text-sm font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           ← Back to workflows
         </Link>
@@ -63,7 +63,7 @@ export function WorkflowEditPage() {
         <ErrorBanner message={formatApiError(codeQ.error)} />
         <Link
           to={`/workflows/${id}`}
-          className="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+          className="text-sm font-medium text-accent underline-offset-4 hover:text-accent-hover hover:underline focus-visible:rounded focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
         >
           ← Workflow details
         </Link>

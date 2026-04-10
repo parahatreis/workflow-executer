@@ -7,17 +7,23 @@ import { useCurrentUserId } from '../hooks/useCurrentUserId';
 
 function WorkflowListSkeleton() {
   return (
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: 6 }).map((_, i) => (
         <div
           key={i}
-          className="h-36 animate-pulse rounded-xl bg-gray-200"
+          className="h-40 animate-pulse rounded-3xl bg-border/60"
           aria-hidden
         />
       ))}
     </div>
   );
 }
+
+const primaryCta =
+  'inline-flex items-center justify-center rounded-full bg-ink px-5 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-zinc-800 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
+
+const secondaryBtn =
+  'rounded-full border border-border-strong bg-card px-4 py-2 text-sm font-medium text-ink shadow-sm transition hover:bg-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent';
 
 export function HomePage() {
   const { userId, envLocksUser, usersQuery, needsUser } = useCurrentUserId();
@@ -35,8 +41,8 @@ export function HomePage() {
 
   if (!envLocksUser && usersQuery.isLoading) {
     return (
-      <div className="space-y-6">
-        <div className="h-8 w-48 animate-pulse rounded bg-gray-200" />
+      <div className="space-y-8">
+        <div className="h-9 w-56 animate-pulse rounded-lg bg-border/80" />
         <WorkflowListSkeleton />
       </div>
     );
@@ -53,11 +59,11 @@ export function HomePage() {
 
   if (needsUser) {
     return (
-      <div className="rounded-xl border border-amber-200 bg-amber-50 p-6 text-sm text-amber-900">
+      <div className="rounded-3xl border border-amber-200/80 bg-amber-50/90 p-4 text-sm text-amber-950 shadow-sm sm:p-6">
         <p className="font-medium">No users found</p>
-        <p className="mt-2 text-amber-800">
+        <p className="mt-2 text-amber-900/90">
           Run the seed script:{' '}
-          <code className="rounded bg-amber-100 px-1 py-0.5 font-mono text-xs">
+          <code className="rounded-md bg-white/80 px-1.5 py-0.5 font-mono text-xs text-amber-950">
             yarn workspace api db:seed
           </code>
         </p>
@@ -67,7 +73,7 @@ export function HomePage() {
 
   if (!userId) {
     return (
-      <p className="text-sm text-gray-600">
+      <p className="text-sm text-muted-foreground">
         Select a user or set a default in the environment.
       </p>
     );
@@ -75,10 +81,10 @@ export function HomePage() {
 
   if (listQuery.isLoading) {
     return (
-      <div className="space-y-6">
+      <div className="space-y-8">
         <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-          <div className="h-8 w-48 animate-pulse rounded bg-gray-200" />
-          <div className="h-10 w-32 animate-pulse rounded-lg bg-gray-200" />
+          <div className="h-9 w-56 animate-pulse rounded-lg bg-border/80" />
+          <div className="h-11 w-36 animate-pulse rounded-full bg-border/80" />
         </div>
         <WorkflowListSkeleton />
       </div>
@@ -92,7 +98,7 @@ export function HomePage() {
         <button
           type="button"
           onClick={() => void listQuery.refetch()}
-          className="rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 shadow-sm hover:bg-gray-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+          className={secondaryBtn}
         >
           Retry
         </button>
@@ -108,8 +114,8 @@ export function HomePage() {
 
   if (workflows.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-6 rounded-xl border border-dashed border-gray-300 bg-white px-6 py-16 text-center">
-        <div className="rounded-full bg-gray-100 p-4 text-gray-400" aria-hidden>
+      <div className="flex flex-col items-center justify-center gap-6 rounded-3xl border border-dashed border-border bg-card px-6 py-16 text-center shadow-sm">
+        <div className="rounded-full bg-background p-4 text-muted" aria-hidden>
           <svg
             className="h-10 w-10"
             fill="none"
@@ -126,18 +132,15 @@ export function HomePage() {
           </svg>
         </div>
         <div className="space-y-2">
-          <p className="text-sm font-medium text-gray-900">
+          <p className="text-sm font-medium text-ink">
             You haven&apos;t created any workflows yet
           </p>
-          <p className="max-w-sm text-sm text-gray-600">
+          <p className="max-w-sm text-sm text-muted-foreground">
             Workflows are JavaScript modules stored on the server. Create one to
             get started.
           </p>
         </div>
-        <Link
-          to="/workflows/new"
-          className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
+        <Link to="/workflows/new" className={primaryCta}>
           Add workflow
         </Link>
       </div>
@@ -145,26 +148,25 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <h1 className="text-2xl font-semibold text-gray-900">Your workflows</h1>
-        <Link
-          to="/workflows/new"
-          className="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm hover:bg-indigo-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
-        >
+    <div className="space-y-8">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <h1 className="text-3xl font-semibold tracking-tight text-ink">
+          Your <span className="text-accent">workflows</span>
+        </h1>
+        <Link to="/workflows/new" className={primaryCta}>
           Add workflow
         </Link>
       </div>
-      <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <ul className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
         {workflows.map((w) => (
           <li key={w.id}>
             <Link
               to={`/workflows/${w.id}`}
-              className="block rounded-xl border border-gray-200 bg-white p-6 shadow-sm transition hover:border-indigo-200 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-indigo-600"
+              className="block rounded-3xl border border-border bg-card p-6 shadow-sm transition hover:border-accent/30 hover:shadow-md focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
             >
-              <h2 className="font-medium text-gray-900">{w.name}</h2>
-              <p className="mt-1 font-mono text-sm text-gray-500">{w.slug}</p>
-              <p className="mt-3 text-xs font-medium uppercase tracking-wide text-gray-400">
+              <h2 className="font-medium text-ink">{w.name}</h2>
+              <p className="mt-1 font-mono text-sm text-muted-foreground">{w.slug}</p>
+              <p className="mt-4 text-xs font-semibold uppercase tracking-wider text-muted">
                 {w.status}
               </p>
             </Link>
