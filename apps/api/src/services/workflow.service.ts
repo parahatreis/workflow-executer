@@ -141,5 +141,14 @@ export function createWorkflowService(
 
       return row;
     },
+
+    deleteWorkflow: async (id: string) => {
+      const existing = await workflowRepo.findById(id);
+      if (!existing) {
+        throw new ServiceError(404, 'Workflow not found');
+      }
+      await workflowRepo.deleteById(id);
+      await codeStorage.deleteCode(id).catch(() => {});
+    },
   };
 }
