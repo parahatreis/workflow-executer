@@ -8,6 +8,13 @@
       "when": 1775841590120,
       "tag": "0000_core-tables",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1775846156429,
+      "tag": "0001_first_mongoose",
+      "breakpoints": true
     }
   ]
 }

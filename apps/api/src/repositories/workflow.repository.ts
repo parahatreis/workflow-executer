@@ -18,6 +18,15 @@ export function createWorkflowRepository(db: AppDatabase) {
       return row ?? null;
     },
 
+    findBySlug: async (slug: string) => {
+      const [row] = await db
+        .select()
+        .from(workflows)
+        .where(eq(workflows.slug, slug))
+        .limit(1);
+      return row ?? null;
+    },
+
     insert: async (values: {
       userId: string;
       name: string;

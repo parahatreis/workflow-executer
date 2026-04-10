@@ -1,6 +1,9 @@
 import { useQuery } from '@tanstack/react-query';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { workflowCodeResponseSchema, workflowRowSchema } from 'shared';
+import {
+  workflowCodeResponseSchema,
+  workflowRowWithInvokeUrlSchema,
+} from 'shared';
 import { api, formatApiError } from '../lib/api';
 import { ErrorBanner } from '../components/ErrorBanner';
 import { WorkflowForm } from '../components/WorkflowForm';
@@ -22,7 +25,7 @@ export function WorkflowEditPage() {
     queryKey: ['workflow', id],
     queryFn: async () => {
       const { data } = await api.get(`/workflows/${id}`);
-      return workflowRowSchema.parse(data);
+      return workflowRowWithInvokeUrlSchema.parse(data);
     },
     enabled: Boolean(id),
   });

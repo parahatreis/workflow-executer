@@ -12,6 +12,21 @@ const envSchema = z.object({
   MAX_WORKFLOW_CODE_BYTES: z.coerce.number().int().positive().default(1_048_576),
   /** Max time for Phase 4 smoke execution of `run()` (dynamic import + await). */
   WORKFLOW_VALIDATE_TIMEOUT_MS: z.coerce.number().int().positive().default(2_000),
+  /** E2B API key for workflow invoke sandbox (optional — invoke returns 503 if missing). */
+  E2B_API_KEY: z.string().min(1).optional(),
+  /** Optional E2B template id or name; default sandbox template if unset. */
+  E2B_TEMPLATE_ID: z.string().min(1).optional(),
+  /** Wall-clock cap for a single `run()` inside the sandbox (≤ 60s recommended). */
+  WORKFLOW_INVOKE_TIMEOUT_MS: z.coerce.number().int().positive().max(60_000).default(60_000),
+  /**
+   * Public base URL for `invokeUrl` in API responses (no trailing slash).
+   * If unset, derived from `Host` / `X-Forwarded-*` on each request when possible.
+   */
+  PUBLIC_API_BASE_URL: z.string().url().optional(),
+  /**
+   * Inserted after the public base and before `/w/.../invoke` (e.g. `/api` when the web app proxies `/api` → API).
+   */
+  INVOKE_URL_PREFIX: z.string().default(''),
 });
 
 export type Env = z.infer<typeof envSchema> & {

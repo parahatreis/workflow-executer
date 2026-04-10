@@ -51,3 +51,20 @@ export const workflowsListResponseSchema = z.object({
 export const workflowCodeResponseSchema = z.object({
   code: z.string(),
 });
+
+/** POST /w/:slug/invoke — slug is globally unique */
+export const invokeWorkflowRequestSchema = z.object({
+  input: z.record(z.unknown()).optional(),
+});
+
+export const invokeWorkflowResponseSchema = z.object({
+  runId: z.string().uuid(),
+  status: z.enum(['success', 'error']),
+  result: z.unknown().optional(),
+  error: z.string().optional(),
+});
+
+/** Workflow row with optional generated trigger URL (create/detail). */
+export const workflowRowWithInvokeUrlSchema = workflowRowSchema.extend({
+  invokeUrl: z.string().url().optional(),
+});

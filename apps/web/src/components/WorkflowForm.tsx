@@ -1,8 +1,8 @@
 import Editor from '@monaco-editor/react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import type { WorkflowRow } from 'shared';
-import { workflowRowSchema } from 'shared';
+import type { WorkflowRowWithInvokeUrl } from 'shared';
+import { workflowRowWithInvokeUrlSchema } from 'shared';
 import { api, formatApiError, getApiErrorPayload, zodFieldMessages } from '../lib/api';
 import { ErrorBanner } from './ErrorBanner';
 
@@ -16,9 +16,9 @@ type Props = {
   mode: 'create' | 'edit';
   userId: string;
   workflowId?: string;
-  initialRow?: WorkflowRow;
+  initialRow?: WorkflowRowWithInvokeUrl;
   initialCode?: string;
-  onSuccess: (row: WorkflowRow) => void;
+  onSuccess: (row: WorkflowRowWithInvokeUrl) => void;
   onCancel?: () => void;
 };
 
@@ -55,7 +55,7 @@ export function WorkflowForm({
           status,
           code,
         });
-        return workflowRowSchema.parse(data);
+        return workflowRowWithInvokeUrlSchema.parse(data);
       }
       if (!workflowId) {
         throw new Error('Missing workflow id');
@@ -66,7 +66,7 @@ export function WorkflowForm({
         status,
         code,
       });
-      return workflowRowSchema.parse(data);
+      return workflowRowWithInvokeUrlSchema.parse(data);
     },
     onSuccess: (row) => {
       void queryClient.invalidateQueries({ queryKey: ['workflows', userId] });
@@ -200,6 +200,35 @@ export function WorkflowForm({
             </p>
           ) : null}
         </div>
+
+        {saveMutation.isSuccess && saveMutation.data?.invokeUrl ? (
+          <section
+            className="rounded-xl border border-indigo-100 bg-indigo-50/80 p-4 text-sm text-indigo-950"
+            aria-live="polite"
+          >
+            <h2 className="font-medium text-indigo-900">Trigger URL</h2>
+            <p className="mt-1 text-indigo-800/90">
+              Use{' '}
+              <code className="rounded bg-white/80 px-1 py-0.5 text-xs">POST</code>{' '}
+              when the workflow is <strong>active</strong>. Draft workflows return{' '}
+              <code className="text-xs">409</code> until activated.
+            </p>
+            <div className="mt-2 flex flex-wrap items-center gap-2">
+              <code className="max-w-full break-all rounded border border-indigo-200 bg-white px-2 py-1.5 text-xs text-gray-900">
+                {saveMutation.data.invokeUrl}
+              </code>
+              <button
+                type="button"
+                className="shrink-0 rounded border border-indigo-300 bg-white px-2 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
+                onClick={() =>
+                  void navigator.clipboard.writeText(saveMutation.data.invokeUrl!)
+                }
+              >
+                Copy
+              </button>
+            </div>
+          </section>
+        ) : null}
 
         <div className="flex flex-wrap gap-3">
           <button

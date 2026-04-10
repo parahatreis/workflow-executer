@@ -77,7 +77,7 @@ export function createWorkflowService(
         });
       } catch (err) {
         if (isPgUniqueViolation(err)) {
-          throw new ServiceError(409, 'Slug already exists for this user');
+          throw new ServiceError(409, 'Slug already exists');
         }
         if (isPgForeignKeyViolation(err)) {
           throw new ServiceError(400, 'Invalid userId');
@@ -125,7 +125,7 @@ export function createWorkflowService(
           row = updated;
         } catch (err) {
           if (isPgUniqueViolation(err)) {
-            throw new ServiceError(409, 'Slug already exists for this user');
+            throw new ServiceError(409, 'Slug already exists');
           }
           throw err;
         }

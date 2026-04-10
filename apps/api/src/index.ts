@@ -1,18 +1,24 @@
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import dotenv from 'dotenv';
-import Fastify from 'fastify';
+import Fastify, { type FastifyRequest } from 'fastify';
 import cors from '@fastify/cors';
 import { loadEnv } from './env.js';
 import { createDb, checkDatabase } from './db.js';
 import { createWorkflowCodeStorage } from './lib/workflowCodeStorage.js';
 import { createUserRepository } from './repositories/user.repository.js';
 import { createWorkflowRepository } from './repositories/workflow.repository.js';
+import { createWorkflowRunRepository } from './repositories/workflowRun.repository.js';
 import { createUserService } from './services/user.service.js';
 import { createWorkflowService } from './services/workflow.service.js';
+import { createInvokeWorkflowService } from './services/invokeWorkflow.service.js';
+import { buildWorkflowInvokeUrl } from './lib/invokeUrl.js';
+import { resolvePublicBaseUrl } from './lib/publicBaseUrl.js';
 import { createUserController } from './http/controllers/user.controller.js';
 import { createWorkflowController } from './http/controllers/workflow.controller.js';
+import { createInvokeController } from './http/controllers/invoke.controller.js';
 import { registerUserRoutes } from './http/routes/user.routes.js';
+import { registerInvokeRoutes } from './http/routes/invoke.routes.js';
 import { registerWorkflowRoutes } from './http/routes/workflow.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -24,6 +30,7 @@ const { db } = createDb(env.DATABASE_URL);
 const codeStorage = createWorkflowCodeStorage(env.resolvedWorkflowCodeDir);
 const userRepo = createUserRepository(db);
 const workflowRepo = createWorkflowRepository(db);
+const workflowRunRepo = createWorkflowRunRepository(db);
 const userService = createUserService(userRepo);
 const workflowService = createWorkflowService(
   workflowRepo,
@@ -32,8 +39,27 @@ const workflowService = createWorkflowService(
   env.MAX_WORKFLOW_CODE_BYTES,
   env.WORKFLOW_VALIDATE_TIMEOUT_MS
 );
+const invokeWorkflowService = createInvokeWorkflowService(
+  workflowRepo,
+  workflowRunRepo,
+  codeStorage,
+  {
+    e2bApiKey: env.E2B_API_KEY,
+    e2bTemplateId: env.E2B_TEMPLATE_ID,
+    invokeTimeoutMs: env.WORKFLOW_INVOKE_TIMEOUT_MS,
+  }
+);
+
+function buildInvokeUrl(request: FastifyRequest, slug: string): string {
+  const base = resolvePublicBaseUrl(request, env);
+  return buildWorkflowInvokeUrl(base, slug, env.INVOKE_URL_PREFIX);
+}
+
 const userController = createUserController(userService);
-const workflowController = createWorkflowController(workflowService);
+const workflowController = createWorkflowController(workflowService, {
+  buildInvokeUrl,
+});
+const invokeController = createInvokeController(invokeWorkflowService);
 
 /** JSON body limit: max workflow code + room for other JSON fields. */
 const bodyLimit = env.MAX_WORKFLOW_CODE_BYTES + 262_144;
@@ -46,6 +72,7 @@ await app.register(cors, {
 });
 
 await registerUserRoutes(app, userController);
+await registerInvokeRoutes(app, invokeController);
 await registerWorkflowRoutes(app, workflowController);
 
 app.get('/health', async (_request, reply) => {

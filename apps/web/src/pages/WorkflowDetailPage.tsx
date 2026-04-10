@@ -1,7 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
-import { workflowCodeResponseSchema, workflowRowSchema } from 'shared';
+import {
+  workflowCodeResponseSchema,
+  workflowRowWithInvokeUrlSchema,
+} from 'shared';
 import { api, formatApiError } from '../lib/api';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { ErrorBanner } from '../components/ErrorBanner';
@@ -25,7 +28,7 @@ export function WorkflowDetailPage() {
     queryKey: ['workflow', id],
     queryFn: async () => {
       const { data } = await api.get(`/workflows/${id}`);
-      return workflowRowSchema.parse(data);
+      return workflowRowWithInvokeUrlSchema.parse(data);
     },
     enabled: Boolean(id),
   });
@@ -95,6 +98,29 @@ export function WorkflowDetailPage() {
           ← Workflows
         </Link>
       </div>
+
+      {row.invokeUrl ? (
+        <section className="rounded-xl border border-indigo-100 bg-indigo-50/80 p-4 text-sm text-indigo-950">
+          <h2 className="font-medium text-indigo-900">Trigger API</h2>
+          <p className="mt-1 text-indigo-800/90">
+            <code className="rounded bg-white/80 px-1 py-0.5 text-xs">POST</code>{' '}
+            the URL below. Invoke succeeds only when status is{' '}
+            <strong>active</strong> (draft returns 409).
+          </p>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <code className="max-w-full break-all rounded border border-indigo-200 bg-white px-2 py-1.5 text-xs text-gray-900">
+              {row.invokeUrl}
+            </code>
+            <button
+              type="button"
+              className="shrink-0 rounded border border-indigo-300 bg-white px-2 py-1 text-xs font-medium text-indigo-800 hover:bg-indigo-50"
+              onClick={() => void navigator.clipboard.writeText(row.invokeUrl!)}
+            >
+              Copy
+            </button>
+          </div>
+        </section>
+      ) : null}
 
       <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
         <div>

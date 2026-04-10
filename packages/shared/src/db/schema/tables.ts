@@ -33,7 +33,7 @@ export const workflows = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: 'cascade' }),
     name: text('name').notNull(),
-    /** Public segment for the generated Workflow API (URL-safe). */
+    /** Public segment for invoke URL; unique across all workflows (see `/w/:slug/invoke`). */
     slug: text('slug').notNull(),
     status: workflowStatusEnum('status').notNull().default('draft'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
@@ -45,10 +45,7 @@ export const workflows = pgTable(
       .$onUpdate(() => new Date()),
   },
   (table) => ({
-    userSlugUnique: uniqueIndex('workflows_user_id_slug_unique').on(
-      table.userId,
-      table.slug
-    ),
+    slugUnique: uniqueIndex('workflows_slug_unique').on(table.slug),
   })
 );
 

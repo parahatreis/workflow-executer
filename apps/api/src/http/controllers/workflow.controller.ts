@@ -15,9 +15,15 @@ function serviceErrorPayload(err: ServiceError) {
   };
 }
 
+type WorkflowControllerOpts = {
+  buildInvokeUrl: (request: FastifyRequest, slug: string) => string;
+};
+
 export function createWorkflowController(
-  workflowService: ReturnType<typeof createWorkflowService>
+  workflowService: ReturnType<typeof createWorkflowService>,
+  opts: WorkflowControllerOpts
 ) {
+  const { buildInvokeUrl } = opts;
   return {
     list: async (request: FastifyRequest, reply: FastifyReply) => {
       const parsed = listWorkflowsQuerySchema.safeParse(
@@ -44,7 +50,8 @@ export function createWorkflowController(
       }
       try {
         const row = await workflowService.createWorkflow(parsed.data);
-        return reply.status(201).send(row);
+        const invokeUrl = buildInvokeUrl(request, row.slug);
+        return reply.status(201).send({ ...row, invokeUrl });
       } catch (err) {
         if (err instanceof ServiceError) {
           return reply.status(err.statusCode).send(serviceErrorPayload(err));
@@ -68,7 +75,8 @@ export function createWorkflowController(
       }
       try {
         const row = await workflowService.updateWorkflow(id.data, parsed.data);
-        return reply.send(row);
+        const invokeUrl = buildInvokeUrl(request, row.slug);
+        return reply.send({ ...row, invokeUrl });
       } catch (err) {
         if (err instanceof ServiceError) {
           return reply.status(err.statusCode).send(serviceErrorPayload(err));
@@ -102,7 +110,8 @@ export function createWorkflowController(
       }
       try {
         const row = await workflowService.getWorkflowById(id.data);
-        return reply.send(row);
+        const invokeUrl = buildInvokeUrl(request, row.slug);
+        return reply.send({ ...row, invokeUrl });
       } catch (err) {
         if (err instanceof ServiceError) {
           return reply.status(err.statusCode).send(serviceErrorPayload(err));

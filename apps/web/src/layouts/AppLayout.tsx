@@ -1,17 +1,7 @@
-import { useQuery } from '@tanstack/react-query';
 import { Link, Outlet } from 'react-router-dom';
-import { api } from '../lib/api';
 import { useCurrentUserId } from '../hooks/useCurrentUserId';
 
 export function AppLayout() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: async () => {
-      const { data } = await api.get<{ ok: boolean; database: string }>('/health');
-      return data;
-    },
-  });
-
   const { userId, users, setUserId, envLocksUser, usersQuery } = useCurrentUserId();
 
   const currentEmail = users.find((u) => u.id === userId)?.email;
@@ -35,17 +25,6 @@ export function AppLayout() {
             </Link>
           </div>
           <div className="flex flex-wrap items-center gap-4 text-sm text-gray-600">
-            <span
-              className="rounded-full bg-gray-100 px-2 py-0.5 text-xs text-gray-700"
-              data-state={health.status}
-            >
-              API{' '}
-              {health.isLoading
-                ? '…'
-                : health.data?.ok && health.data.database === 'up'
-                  ? 'ok'
-                  : 'down'}
-            </span>
             {userId ? (
               <span className="hidden text-xs text-gray-500 sm:inline" title={userId}>
                 {currentEmail ?? `User ${userId.slice(0, 8)}…`}

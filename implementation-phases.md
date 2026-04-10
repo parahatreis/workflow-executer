@@ -84,31 +84,55 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ## Phase 6 — Public workflow API and developer surface
 
-- Implement the **HTTP API** that will invoke a workflow (the one users will call from their systems).
+- Implement the **HTTP API** that will invoke a workflow (the one users will call from their systems). The **invoke route includes the globally unique workflow `slug`** (see Phase 7); **when a workflow is created**, return or surface a **ready-made trigger URL** (same pattern) so users do not hand-assemble it.
 - Return stable response shapes for success and failure.
-- **Surface in the UI:** Show the user **where** and **how** to call this API (URL, method, example payload/headers as appropriate).
+- **Surface in the UI:** Show the user **where** and **how** to call this API (copyable URL with **slug**, method, example payload/headers as appropriate). Make clear that **invoke succeeds only when the workflow is `active`** (see Phase 7).
 
-**Exit criteria:** Documented invoke URL works in dev; UI points users to it.
+**Exit criteria:** Documented invoke URL (slug-based) works in dev for **active** workflows; **create (or detail) shows the generated trigger URL**; UI points users to it.
 
 ---
 
 ## Phase 7 — Sandbox execution and trigger logging
 
+- **Invoke API for created workflows:** Provide an HTTP API so **external systems** can **trigger** workflows that already exist (same persisted rows as in Phase 3—created/“ready” workflows with code on disk). This is the runtime counterpart to Phase 6’s developer-facing documentation; implementation may land in Phase 6 or 7, but Phase 7 owns **execution** and **logging**.
+- **Globally unique `slug` in the public contract:** Callers identify the workflow by **`slug`** only; the database enforces **global uniqueness** on `slug`. **Canonical shape:** `POST /w/:slug/invoke` on the API server; in local dev with the Vite proxy, that appears as **`POST /api/w/:slug/invoke`** from the web origin. The trailing **`/invoke`** segment makes the action explicit.
+- **Generated URL on create:** When a workflow is **created** (Phase 3 create endpoint), include a computed **`invokeUrl`** (or equivalent) in the JSON response and/or show the same string in the UI so users immediately have the trigger address.
 - Integrate **e2b** (or the chosen sandbox) for **isolated** execution.
-- On invoke: load code from `<workflow_id>.js`, run in sandbox with a **hard time limit** (e.g. no execution longer than one minute).
+- On invoke: resolve the workflow by **globally unique `slug`**; **only allow invoke when `status === 'active'`** (otherwise respond with **409** and do not run). If active, load code from `<workflow_id>.js`, run in sandbox with a **hard time limit** (e.g. no execution longer than one minute).
 - **Persist each trigger:** Save invocation record to the DB (**result + errors**), including when the workflow throws.
 - Map sandbox/workflow errors to **clear, user-facing error messages** for API consumers.
 
-**Exit criteria:** Successful and failing runs are recorded; timeouts and throws are visible and stored.
+**Exit criteria:** Invoke works for **active** workflows only (`status === 'active'`) via a **slug-based** API path; non-active invoke returns **409**; successful and failing runs are recorded; timeouts and throws are visible and stored.
 
 ---
 
 ## Phase 8 — Rate limiting and abuse protection
 
-- Add a **default rate limiter** on the public invoke endpoint (addressing high volume, e.g. spikes toward ~1000 req/min).
-- Structure configuration so **per-workflow or per-tenant customization** can be added later without rewriting the limiter.
+### Our API layer (Fastify)
 
-**Exit criteria:** Invoke API is rate-limited by default; behavior is configurable via env or DB in a way that can extend to user-specific limits later.
+- Add a **default rate limiter** on the public invoke endpoint (e.g. `@fastify/rate-limit`) to handle high-volume spikes.
+- Start with a conservative default (e.g. 60 requests / minute per IP or API key) that can be tightened or relaxed per workflow/tenant without rewriting the limiter.
+- Return `429 Too Many Requests` with a `Retry-After` header and a consistent JSON error body when the limit is exceeded.
+- Structure the config (env var or DB column) so per-workflow or per-tenant overrides can be layered on later without a rewrite.
+
+### e2b sandbox rate limits (platform constraints)
+
+The e2b platform enforces its own hard limits that our system must respect and work within — these are not configurable on our side ([e2b rate limits docs](https://e2b.dev/docs/sandbox/rate-limits)):
+
+| Limit | Hobby tier | Pro tier |
+| --- | --- | --- |
+| Sandbox lifecycle & management API | 20,000 req / 30 s | 20,000 req / 30 s |
+| Sandbox operations (run code, files, commands) | 40,000 req / 60 s per IP | 40,000 req / 60 s per IP |
+| Concurrent sandboxes | 20 | 100 (up to 1,100 with add-on) |
+| Sandbox creation rate | 1 / sec | 5 / sec |
+| Egress connections per sandbox | 2,500 | 2,500 |
+
+- When e2b returns `429` (JS SDK: `RateLimitError`), surface it to the API caller as a `503 Service Unavailable` (or `429`) with a clear message — do **not** silently swallow it.
+- **Concurrency guard:** Before spawning a new sandbox, check the number of currently running sandboxes (via the e2b management API or an in-process counter). If at or near the plan limit, queue or reject early with a meaningful error rather than letting e2b hard-fail the create call.
+- **Sandbox creation rate:** Our invoke handler should not attempt to create more than 1 sandbox/sec (Hobby) or 5/sec (Pro). If the platform is upgraded, update this guard via env config rather than a code change.
+- Document the current e2b plan tier in the project `.env.example` / README so operators know which limits apply.
+
+**Exit criteria:** Invoke API is rate-limited at the Fastify layer with a configurable default; e2b `RateLimitError` is caught and mapped to a user-facing error; a concurrency guard prevents hitting the sandbox creation ceiling silently; plan tier is documented in config.
 
 ---
 

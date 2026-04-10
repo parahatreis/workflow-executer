@@ -6,9 +6,12 @@ import {
 } from './schemas/users.js';
 import {
   createWorkflowRequestSchema,
+  invokeWorkflowRequestSchema,
+  invokeWorkflowResponseSchema,
   listWorkflowsQuerySchema,
   updateWorkflowRequestSchema,
   workflowCodeResponseSchema,
+  workflowRowWithInvokeUrlSchema,
   workflowRowSchema,
   workflowsListResponseSchema,
 } from './schemas/workflows.js';
@@ -23,3 +26,6 @@ export type ListWorkflowsQuery = z.infer<typeof listWorkflowsQuerySchema>;
 export type WorkflowRow = z.infer<typeof workflowRowSchema>;
 export type WorkflowsListResponse = z.infer<typeof workflowsListResponseSchema>;
 export type WorkflowCodeResponse = z.infer<typeof workflowCodeResponseSchema>;
+export type InvokeWorkflowRequest = z.infer<typeof invokeWorkflowRequestSchema>;
+export type InvokeWorkflowResponse = z.infer<typeof invokeWorkflowResponseSchema>;
+export type WorkflowRowWithInvokeUrl = z.infer<typeof workflowRowWithInvokeUrlSchema>;
