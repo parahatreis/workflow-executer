@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import {
   createWorkflowRequestSchema,
   listWorkflowsQuerySchema,
+  updateWorkflowRequestSchema,
   uuidSchema,
 } from 'shared';
 import { ServiceError } from '../../errors.js';
@@ -37,6 +38,47 @@ export function createWorkflowController(
       try {
         const row = await workflowService.createWorkflow(parsed.data);
         return reply.status(201).send(row);
+      } catch (err) {
+        if (err instanceof ServiceError) {
+          return reply.status(err.statusCode).send({ error: err.message });
+        }
+        throw err;
+      }
+    },
+
+    patch: async (request: FastifyRequest, reply: FastifyReply) => {
+      const params = request.params as { id: string };
+      const id = uuidSchema.safeParse(params.id);
+      if (!id.success) {
+        return reply.status(400).send({ error: 'Invalid workflow id' });
+      }
+      const parsed = updateWorkflowRequestSchema.safeParse(request.body);
+      if (!parsed.success) {
+        return reply.status(400).send({
+          error: 'Validation failed',
+          details: parsed.error.flatten(),
+        });
+      }
+      try {
+        const row = await workflowService.updateWorkflow(id.data, parsed.data);
+        return reply.send(row);
+      } catch (err) {
+        if (err instanceof ServiceError) {
+          return reply.status(err.statusCode).send({ error: err.message });
+        }
+        throw err;
+      }
+    },
+
+    getCode: async (request: FastifyRequest, reply: FastifyReply) => {
+      const params = request.params as { id: string };
+      const id = uuidSchema.safeParse(params.id);
+      if (!id.success) {
+        return reply.status(400).send({ error: 'Invalid workflow id' });
+      }
+      try {
+        const payload = await workflowService.getWorkflowCode(id.data);
+        return reply.send(payload);
       } catch (err) {
         if (err instanceof ServiceError) {
           return reply.status(err.statusCode).send({ error: err.message });

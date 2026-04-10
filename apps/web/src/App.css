@@ -74,6 +74,66 @@
   opacity: 0.8;
 }
 
+.workflow-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.workflow-toolbar .field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+}
+
+.workflow-toolbar .field input {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.35rem 0.5rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  min-width: 12rem;
+}
+
+.workflow-toolbar .workflow-id {
+  font-size: 0.75rem;
+  opacity: 0.75;
+  align-self: center;
+}
+
+.workflow-toolbar .primary {
+  font: inherit;
+  font-size: 0.875rem;
+  padding: 0.4rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--pill-bg);
+  color: inherit;
+  cursor: pointer;
+}
+
+.workflow-toolbar button:not(.primary) {
+  font: inherit;
+  font-size: 0.8125rem;
+  padding: 0.35rem 0.65rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+
+.editor-panel .error {
+  color: #f87171;
+  font-size: 0.875rem;
+  margin: 0 0 0.5rem;
+}
+
 .editor-wrap {
   border: 1px solid var(--border);
   border-radius: 8px;

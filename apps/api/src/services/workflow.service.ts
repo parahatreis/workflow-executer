@@ -1,7 +1,8 @@
-import type { CreateWorkflowRequest } from 'shared';
+import type { CreateWorkflowRequest, UpdateWorkflowRequest } from 'shared';
 import { ServiceError } from '../errors.js';
 import type { createUserRepository } from '../repositories/user.repository.js';
 import type { createWorkflowRepository } from '../repositories/workflow.repository.js';
+import type { WorkflowCodeStorage } from '../lib/workflowCodeStorage.js';
 
 function isPgUniqueViolation(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -13,9 +14,21 @@ function isPgForeignKeyViolation(err: unknown): boolean {
   return msg.includes('foreign key') || msg.includes('violates');
 }
 
+function assertCodeSize(code: string, maxBytes: number): void {
+  const n = Buffer.byteLength(code, 'utf8');
+  if (n > maxBytes) {
+    throw new ServiceError(
+      413,
+      `Workflow code exceeds maximum size (${maxBytes} bytes)`
+    );
+  }
+}
+
 export function createWorkflowService(
   workflowRepo: ReturnType<typeof createWorkflowRepository>,
-  userRepo: ReturnType<typeof createUserRepository>
+  userRepo: ReturnType<typeof createUserRepository>,
+  codeStorage: WorkflowCodeStorage,
+  maxCodeBytes: number
 ) {
   return {
     listWorkflows: (userId?: string) =>
@@ -31,13 +44,27 @@ export function createWorkflowService(
       return row;
     },
 
+    getWorkflowCode: async (id: string) => {
+      const wf = await workflowRepo.findById(id);
+      if (!wf) {
+        throw new ServiceError(404, 'Workflow not found');
+      }
+      const code = await codeStorage.readCode(id);
+      if (code === null) {
+        throw new ServiceError(404, 'Workflow code file not found');
+      }
+      return { code };
+    },
+
     createWorkflow: async (input: CreateWorkflowRequest) => {
+      assertCodeSize(input.code, maxCodeBytes);
       const owner = await userRepo.findById(input.userId);
       if (!owner) {
         throw new ServiceError(400, 'Invalid userId');
       }
+      let row;
       try {
-        return await workflowRepo.insert({
+        row = await workflowRepo.insert({
           userId: input.userId,
           name: input.name,
           slug: input.slug,
@@ -52,6 +79,59 @@ export function createWorkflowService(
         }
         throw err;
       }
+      try {
+        await codeStorage.writeCode(row.id, input.code);
+      } catch {
+        await workflowRepo.deleteById(row.id);
+        await codeStorage.deleteCode(row.id).catch(() => {});
+        throw new ServiceError(500, 'Failed to persist workflow code');
+      }
+      return row;
+    },
+
+    updateWorkflow: async (id: string, input: UpdateWorkflowRequest) => {
+      const existing = await workflowRepo.findById(id);
+      if (!existing) {
+        throw new ServiceError(404, 'Workflow not found');
+      }
+      if (input.code !== undefined) {
+        assertCodeSize(input.code, maxCodeBytes);
+      }
+
+      const dbPatch: {
+        name?: string;
+        slug?: string;
+        status?: 'draft' | 'active';
+      } = {};
+      if (input.name !== undefined) dbPatch.name = input.name;
+      if (input.slug !== undefined) dbPatch.slug = input.slug;
+      if (input.status !== undefined) dbPatch.status = input.status;
+
+      let row = existing;
+      if (Object.keys(dbPatch).length > 0) {
+        try {
+          const updated = await workflowRepo.updateById(id, dbPatch);
+          if (!updated) {
+            throw new ServiceError(404, 'Workflow not found');
+          }
+          row = updated;
+        } catch (err) {
+          if (isPgUniqueViolation(err)) {
+            throw new ServiceError(409, 'Slug already exists for this user');
+          }
+          throw err;
+        }
+      }
+
+      if (input.code !== undefined) {
+        try {
+          await codeStorage.writeCode(id, input.code);
+        } catch {
+          throw new ServiceError(500, 'Failed to update workflow code');
+        }
+      }
+
+      return row;
     },
   };
 }

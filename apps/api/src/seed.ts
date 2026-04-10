@@ -4,6 +4,8 @@ import dotenv from 'dotenv';
 import { eq, inArray } from 'drizzle-orm';
 import { users, workflowRuns, workflows } from 'shared/db';
 import { createDb } from './db.js';
+import { loadEnv } from './env.js';
+import { createWorkflowCodeStorage } from './lib/workflowCodeStorage.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
@@ -14,17 +16,25 @@ const SEED_EMAILS = [
   'carol@example.com',
 ] as const;
 
+const SEED_SLUGS = [
+  'hello-world',
+  'active-sample',
+  'bob-flow',
+  'carol-flow',
+] as const;
+
 /** Fixed id so re-running seed does not duplicate the sample run row. */
 const SEED_RUN_ID = '660e8400-e29b-41d4-a716-446655440001';
 
-async function main() {
-  const url = process.env.DATABASE_URL;
-  if (!url) {
-    console.error('DATABASE_URL is not set (load root .env).');
-    process.exit(1);
-  }
+const CODE_STUB = `export async function run() {
+  return { ok: true, seeded: true };
+}
+`;
 
-  const { db, pool } = createDb(url);
+async function main() {
+  const env = loadEnv();
+  const { db, pool } = createDb(env.DATABASE_URL);
+  const codeStorage = createWorkflowCodeStorage(env.resolvedWorkflowCodeDir);
 
   try {
     await db
@@ -87,6 +97,15 @@ async function main() {
         });
     }
 
+    const seededWfs = await db
+      .select()
+      .from(workflows)
+      .where(inArray(workflows.slug, [...SEED_SLUGS]));
+
+    for (const wf of seededWfs) {
+      await codeStorage.writeCode(wf.id, CODE_STUB);
+    }
+
     const [firstWf] = await db
       .select()
       .from(workflows)
@@ -109,6 +128,7 @@ async function main() {
     console.log('Seed completed:', {
       users: seededUsers.length,
       workflows: wfRows.length,
+      codeFiles: seededWfs.length,
     });
   } finally {
     await pool.end();

@@ -30,5 +30,25 @@ export function createWorkflowRepository(db: AppDatabase) {
       }
       return row;
     },
+
+    updateById: async (
+      id: string,
+      partial: {
+        name?: string;
+        slug?: string;
+        status?: 'draft' | 'active';
+      }
+    ) => {
+      const [row] = await db
+        .update(workflows)
+        .set({ ...partial, updatedAt: new Date() })
+        .where(eq(workflows.id, id))
+        .returning();
+      return row ?? null;
+    },
+
+    deleteById: async (id: string) => {
+      await db.delete(workflows).where(eq(workflows.id, id));
+    },
   };
 }

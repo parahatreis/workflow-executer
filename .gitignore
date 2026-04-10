@@ -5,3 +5,6 @@ dist
 *.log
 .DS_Store
 coverage
+
+# Workflow code files (see WORKFLOW_CODE_DIR)
+data/workflow-code/

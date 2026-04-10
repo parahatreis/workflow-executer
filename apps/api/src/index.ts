@@ -5,6 +5,7 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { loadEnv } from './env.js';
 import { createDb, checkDatabase } from './db.js';
+import { createWorkflowCodeStorage } from './lib/workflowCodeStorage.js';
 import { createUserRepository } from './repositories/user.repository.js';
 import { createWorkflowRepository } from './repositories/workflow.repository.js';
 import { createUserService } from './services/user.service.js';
@@ -20,14 +21,23 @@ dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 const env = loadEnv();
 const { db } = createDb(env.DATABASE_URL);
 
+const codeStorage = createWorkflowCodeStorage(env.resolvedWorkflowCodeDir);
 const userRepo = createUserRepository(db);
 const workflowRepo = createWorkflowRepository(db);
 const userService = createUserService(userRepo);
-const workflowService = createWorkflowService(workflowRepo, userRepo);
+const workflowService = createWorkflowService(
+  workflowRepo,
+  userRepo,
+  codeStorage,
+  env.MAX_WORKFLOW_CODE_BYTES
+);
 const userController = createUserController(userService);
 const workflowController = createWorkflowController(workflowService);
 
-const app = Fastify({ logger: true });
+/** JSON body limit: max workflow code + room for other JSON fields. */
+const bodyLimit = env.MAX_WORKFLOW_CODE_BYTES + 262_144;
+
+const app = Fastify({ logger: true, bodyLimit });
 
 await app.register(cors, {
   // Phase 2+: restrict `origin` to deployed web app URL(s).
