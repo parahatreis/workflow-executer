@@ -17,12 +17,13 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ## Phase 2 — Core data models (no auth yet)
 
+- Add a Yarn workspace package **`shared`** at [`packages/shared`](packages/shared): shared **TypeScript types**, **Zod** contracts (API request/response shapes), and anything both **`apps/web`** and **`apps/api`** must agree on. Keep **Drizzle table definitions and migrations** in **`apps/api`** unless you later promote schema into `shared` and have the API import from there; the goal is one place for cross-app models and validation—not duplicate stringly-typed payloads.
 - Define Drizzle schemas for **users** and **workflows** (and any join/metadata tables needed for triggers/results).
 - Run migrations against Neon.
 - Add a **seed file** (and a package script such as `yarn workspace api db:seed`) that inserts **mock data** into the database—enough representative rows to exercise the app in local development (e.g. sample users and workflows aligned with the schemas).
 - Expose minimal internal APIs or server helpers to create/read users and workflows as needed for later phases.
 
-**Exit criteria:** Models exist in DB; you can create a user and a workflow row programmatically; running the seed populates mock data reliably.
+**Exit criteria:** Models exist in DB; you can create a user and a workflow row programmatically; running the seed populates mock data reliably; the **`shared`** package exists and is depended on by `web` and/or `api` where types or validators must stay in sync.
 
 ---
 
@@ -98,6 +99,7 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 | Concern                     | Where it lands                    |
 | --------------------------- | --------------------------------- |
+| `packages/shared` workspace | Phase 2 (types, Zod, cross-app contracts) |
 | Long code save path         | Phase 3 (with Phase 4 validation) |
 | Clear errors on API failure | Phases 5–6                        |
 | Rate limiting               | Phase 7                           |

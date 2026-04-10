@@ -6,6 +6,7 @@
     "packages/*"
   ],
   "scripts": {
+    "postinstall": "yarn workspace shared build",
     "dev": "turbo dev",
     "build": "turbo build",
     "lint": "turbo lint",

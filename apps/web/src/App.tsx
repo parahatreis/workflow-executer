@@ -1,5 +1,6 @@
 import Editor from '@monaco-editor/react';
 import { useQuery } from '@tanstack/react-query';
+import { usersListResponseSchema } from 'shared';
 import { useAppStore } from './store/useAppStore';
 import { api } from './lib/api';
 import './App.css';
@@ -18,6 +19,14 @@ function App() {
     },
   });
 
+  const users = useQuery({
+    queryKey: ['users'],
+    queryFn: async () => {
+      const { data } = await api.get('/users');
+      return usersListResponseSchema.parse(data);
+    },
+  });
+
   return (
     <div className="app" data-theme={theme}>
       <header className="app-header">
@@ -30,6 +39,14 @@ function App() {
               : health.data?.ok && health.data.database === 'up'
                 ? 'ok'
                 : 'down'}
+          </span>
+          <span className="health-pill" data-state={users.status}>
+            Users:{' '}
+            {users.isLoading
+              ? '…'
+              : users.isError
+                ? '—'
+                : (users.data?.users.length ?? 0)}
           </span>
           <button type="button" onClick={toggleTheme}>
             Theme: {theme}

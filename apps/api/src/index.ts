@@ -5,12 +5,27 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import { loadEnv } from './env.js';
 import { createDb, checkDatabase } from './db.js';
+import { createUserRepository } from './repositories/user.repository.js';
+import { createWorkflowRepository } from './repositories/workflow.repository.js';
+import { createUserService } from './services/user.service.js';
+import { createWorkflowService } from './services/workflow.service.js';
+import { createUserController } from './http/controllers/user.controller.js';
+import { createWorkflowController } from './http/controllers/workflow.controller.js';
+import { registerUserRoutes } from './http/routes/user.routes.js';
+import { registerWorkflowRoutes } from './http/routes/workflow.routes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 dotenv.config({ path: path.resolve(__dirname, '../../../.env') });
 
 const env = loadEnv();
-const db = createDb(env.DATABASE_URL);
+const { db } = createDb(env.DATABASE_URL);
+
+const userRepo = createUserRepository(db);
+const workflowRepo = createWorkflowRepository(db);
+const userService = createUserService(userRepo);
+const workflowService = createWorkflowService(workflowRepo, userRepo);
+const userController = createUserController(userService);
+const workflowController = createWorkflowController(workflowService);
 
 const app = Fastify({ logger: true });
 
@@ -18,6 +33,9 @@ await app.register(cors, {
   // Phase 2+: restrict `origin` to deployed web app URL(s).
   origin: true,
 });
+
+await registerUserRoutes(app, userController);
+await registerWorkflowRoutes(app, workflowController);
 
 app.get('/health', async (_request, reply) => {
   const result = await checkDatabase(db);

@@ -8,10 +8,12 @@
     "build": "tsc",
     "start": "node dist/index.js",
     "lint": "eslint .",
-    "db:generate": "drizzle-kit generate",
-    "db:migrate": "drizzle-kit migrate"
+    "db:generate": "drizzle-kit generate --config drizzle.config.cjs",
+    "db:migrate": "dotenv -e ../../.env -- drizzle-kit migrate --config drizzle.config.cjs",
+    "db:seed": "dotenv -e ../../.env -- tsx src/seed.ts"
   },
   "dependencies": {
+    "shared": "*",
     "@fastify/cors": "^10.0.2",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.3",
@@ -23,6 +25,7 @@
     "@eslint/js": "^9.39.4",
     "@types/node": "^22.10.5",
     "@types/pg": "^8.11.10",
+    "dotenv-cli": "^11.0.0",
     "drizzle-kit": "^0.30.1",
     "eslint": "^9.39.4",
     "globals": "^15.14.0",

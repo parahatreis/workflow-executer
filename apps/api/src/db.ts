@@ -2,15 +2,29 @@ import pg from 'pg';
 import { drizzle } from 'drizzle-orm/node-postgres';
 import { sql } from 'drizzle-orm';
 import type { NodePgDatabase } from 'drizzle-orm/node-postgres';
-import * as schema from './schema.js';
+import { dbSchema } from 'shared/db';
 
-export function createDb(connectionString: string): NodePgDatabase<typeof schema> {
-  const pool = new pg.Pool({ connectionString, max: 10 });
-  return drizzle(pool, { schema });
+export type AppDatabase = NodePgDatabase<typeof dbSchema>;
+
+export function createPool(connectionString: string): pg.Pool {
+  return new pg.Pool({ connectionString, max: 10 });
+}
+
+export function createDbFromPool(pool: pg.Pool): AppDatabase {
+  return drizzle(pool, { schema: dbSchema });
+}
+
+export function createDb(connectionString: string): {
+  db: AppDatabase;
+  pool: pg.Pool;
+} {
+  const pool = createPool(connectionString);
+  const db = createDbFromPool(pool);
+  return { db, pool };
 }
 
 export async function checkDatabase(
-  db: NodePgDatabase<typeof schema>
+  db: AppDatabase
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   try {
     await db.execute(sql`SELECT 1`);
