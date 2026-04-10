@@ -15,6 +15,7 @@
   "dependencies": {
     "@e2b/sdk": "^2.5.0",
     "@fastify/cors": "^10.0.2",
+    "@fastify/rate-limit": "^10.3.0",
     "acorn": "^8.16.0",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.3",

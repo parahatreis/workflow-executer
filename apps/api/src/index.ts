@@ -12,6 +12,7 @@ import { createWorkflowRunRepository } from './repositories/workflowRun.reposito
 import { createUserService } from './services/user.service.js';
 import { createWorkflowService } from './services/workflow.service.js';
 import { createInvokeWorkflowService } from './services/invokeWorkflow.service.js';
+import { createE2bInvokeGate } from './lib/e2bInvokeGate.js';
 import { buildWorkflowInvokeUrl } from './lib/invokeUrl.js';
 import { resolvePublicBaseUrl } from './lib/publicBaseUrl.js';
 import { createUserController } from './http/controllers/user.controller.js';
@@ -39,6 +40,11 @@ const workflowService = createWorkflowService(
   env.MAX_WORKFLOW_CODE_BYTES,
   env.WORKFLOW_VALIDATE_TIMEOUT_MS
 );
+const e2bInvokeGate = createE2bInvokeGate({
+  maxCreatesPerSecond: env.e2bEffectiveMaxCreatesPerSecond,
+  maxConcurrent: env.e2bEffectiveMaxConcurrent,
+});
+
 const invokeWorkflowService = createInvokeWorkflowService(
   workflowRepo,
   workflowRunRepo,
@@ -47,6 +53,7 @@ const invokeWorkflowService = createInvokeWorkflowService(
     e2bApiKey: env.E2B_API_KEY,
     e2bTemplateId: env.E2B_TEMPLATE_ID,
     invokeTimeoutMs: env.WORKFLOW_INVOKE_TIMEOUT_MS,
+    e2bInvokeGate,
   }
 );
 
@@ -72,7 +79,11 @@ await app.register(cors, {
 });
 
 await registerUserRoutes(app, userController);
-await registerInvokeRoutes(app, invokeController);
+await registerInvokeRoutes(app, invokeController, {
+  trustProxy: env.TRUST_PROXY,
+  max: env.INVOKE_RATE_LIMIT_MAX,
+  timeWindowMs: env.INVOKE_RATE_LIMIT_WINDOW_MS,
+});
 await registerWorkflowRoutes(app, workflowController);
 
 app.get('/health', async (_request, reply) => {

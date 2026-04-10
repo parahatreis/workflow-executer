@@ -136,20 +136,26 @@ The e2b platform enforces its own hard limits that our system must respect and w
 
 ---
 
-## Phase 9 — Libraries and isolation (hardening)
+## Phase 9 — Trigger data access
 
-- Define how **third-party libraries** are handled inside the sandbox (allowed list, bundling policy, or “no arbitrary installs” — align with e2b constraints).
-- Ensure isolation assumptions (filesystem, network if any) match the security model.
+- **Widen `WorkflowRunInput`:** Extend the shared type (currently `Record<string, never>`) to carry a structured envelope passed into every `run()` call:
+  - `payload` — the caller’s raw JSON body (`Record<string, unknown>`).
+  - `triggeredAt` — ISO timestamp of the invocation.
+  - `workflowId` — the workflow’s UUID.
+  - `invocationId` — correlates with the trigger log record.
+- **Invoke endpoint:** Deserialise the HTTP request body, wrap it in the `WorkflowRunInput` envelope, validate the envelope shape with Zod, and pass it into the sandbox runner. Do **not** validate the caller’s `payload` contents at the platform level — that is the user’s responsibility inside their `run()` function.
+- **Sandbox runner:** Forward the envelope as the single argument to `run(input)` inside the sandbox.
+- **User-facing contract:** Document the `run(input)` signature in the UI (Phase 6 API surface) so users know what fields are available without reading source code.
 
-**Exit criteria:** Documented policy for dependencies; sandbox behavior matches that policy.
+```js
+// Example workflow using trigger data
+export async function run({ payload, triggeredAt, invocationId }) {
+  const { customerId } = payload;
+  // ...
+}
+```
 
----
-
-## Phase 10 — Future extensions (out of initial scope)
-
-- **Object storage:** Replace or mirror local `<workflow_id>.js` files with **AWS S3** (same keying by `workflow_id`).
-- **Auth:** Add authentication and authorization when product requirements land.
-- **Custom rate limits:** Expose UI or API for users to tune limits per workflow/API key.
+**Exit criteria:** `WorkflowRunInput` is a versioned Zod schema in `packages/shared`; the invoke endpoint populates all envelope fields; `run()` receives the full envelope in the sandbox; the smoke-test worker passes a typed stub so existing validation still passes.
 
 ---
 
@@ -163,6 +169,7 @@ The e2b platform enforces its own hard limits that our system must respect and w
 | Clear errors on API failure | Phases 6–7                                 |
 | Rate limiting               | Phase 8                                    |
 | Sandbox timeout (≤ 1 min)   | Phase 7                                    |
-| Trade-offs from plan        | Phases 4, 7, 8, 9                          |
+| Trigger data contract       | Phase 9                                    |
+| Trade-offs from plan        | Phases 4, 7, 8                             |
 
 Use this file together with [plan](./plan.md) for sequencing work and tracking completion.

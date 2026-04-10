@@ -1,4 +1,10 @@
-import { CommandExitError, Sandbox, TimeoutError } from '@e2b/sdk';
+import {
+  CommandExitError,
+  RateLimitError,
+  Sandbox,
+  TimeoutError,
+} from '@e2b/sdk';
+import { ServiceError } from '../errors.js';
 
 const WORK_DIR = '/tmp/trellis-workflow';
 
@@ -77,15 +83,28 @@ export async function runWorkflowInSandbox(
   const { source, input, apiKey, templateId, timeoutMs } = params;
   const sandboxLifetimeMs = Math.min(timeoutMs + 60_000, 3_600_000);
 
-  const sandbox = templateId
-    ? await Sandbox.create(templateId, {
-        apiKey,
-        timeoutMs: sandboxLifetimeMs,
-      })
-    : await Sandbox.create({
-        apiKey,
-        timeoutMs: sandboxLifetimeMs,
-      });
+  let sandbox: InstanceType<typeof Sandbox>;
+  try {
+    sandbox = templateId
+      ? await Sandbox.create(templateId, {
+          apiKey,
+          timeoutMs: sandboxLifetimeMs,
+        })
+      : await Sandbox.create({
+          apiKey,
+          timeoutMs: sandboxLifetimeMs,
+        });
+  } catch (err) {
+    if (err instanceof RateLimitError) {
+      throw new ServiceError(
+        429,
+        'E2B platform rate limit exceeded',
+        { code: 'E2B_RATE_LIMIT' },
+        { 'Retry-After': '60' }
+      );
+    }
+    throw err;
+  }
 
   try {
     await sandbox.files.makeDir(WORK_DIR, { requestTimeoutMs: 30_000 });
@@ -169,3 +188,4 @@ export async function runWorkflowInSandbox(
     await sandbox.kill().catch(() => {});
   }
 }
+

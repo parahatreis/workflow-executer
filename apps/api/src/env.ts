@@ -27,10 +27,26 @@ const envSchema = z.object({
    * Inserted after the public base and before `/w/.../invoke` (e.g. `/api` when the web app proxies `/api` → API).
    */
   INVOKE_URL_PREFIX: z.string().default(''),
+  /** When true, `X-Forwarded-For` first hop is used for invoke rate-limit keys (behind a trusted proxy). */
+  TRUST_PROXY: z
+    .string()
+    .default('false')
+    .transform((v) => v === 'true' || v === '1'),
+  /** Max invoke requests per client per window (Fastify layer). */
+  INVOKE_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(60),
+  INVOKE_RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(60_000),
+  /** Defaults: hobby 1/s and 20 concurrent; pro 5/s and 100 — see https://e2b.dev/docs/sandbox/rate-limits */
+  E2B_PLAN_TIER: z.enum(['hobby', 'pro']).default('hobby'),
+  /** Override creates/sec (defaults from tier if unset). */
+  E2B_MAX_SANDBOX_CREATES_PER_SECOND: z.coerce.number().int().positive().optional(),
+  /** Override max concurrent sandboxes (defaults from tier if unset). */
+  E2B_MAX_CONCURRENT_SANDBOXES: z.coerce.number().int().positive().optional(),
 });
 
 export type Env = z.infer<typeof envSchema> & {
   resolvedWorkflowCodeDir: string;
+  e2bEffectiveMaxCreatesPerSecond: number;
+  e2bEffectiveMaxConcurrent: number;
 };
 
 export function loadEnv(): Env {
@@ -44,5 +60,18 @@ export function loadEnv(): Env {
   const resolvedWorkflowCodeDir = path.isAbsolute(raw)
     ? raw
     : path.resolve(MONOREPO_ROOT, raw);
-  return { ...data, resolvedWorkflowCodeDir };
+  const tierDefaults =
+    data.E2B_PLAN_TIER === 'pro'
+      ? { creates: 5, concurrent: 100 }
+      : { creates: 1, concurrent: 20 };
+  const e2bEffectiveMaxCreatesPerSecond =
+    data.E2B_MAX_SANDBOX_CREATES_PER_SECOND ?? tierDefaults.creates;
+  const e2bEffectiveMaxConcurrent =
+    data.E2B_MAX_CONCURRENT_SANDBOXES ?? tierDefaults.concurrent;
+  return {
+    ...data,
+    resolvedWorkflowCodeDir,
+    e2bEffectiveMaxCreatesPerSecond,
+    e2bEffectiveMaxConcurrent,
+  };
 }

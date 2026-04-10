@@ -1,6 +1,7 @@
 import { AuthenticationError } from '@e2b/sdk';
 import type { InvokeWorkflowResponse } from 'shared';
 import { ServiceError } from '../errors.js';
+import { createE2bInvokeGate } from '../lib/e2bInvokeGate.js';
 import type { createWorkflowRepository } from '../repositories/workflow.repository.js';
 import type { createWorkflowRunRepository } from '../repositories/workflowRun.repository.js';
 import type { WorkflowCodeStorage } from '../lib/workflowCodeStorage.js';
@@ -14,9 +15,11 @@ export function createInvokeWorkflowService(
     e2bApiKey: string | undefined;
     e2bTemplateId: string | undefined;
     invokeTimeoutMs: number;
+    e2bInvokeGate: ReturnType<typeof createE2bInvokeGate>;
   }
 ) {
-  const { e2bApiKey, e2bTemplateId, invokeTimeoutMs } = options;
+  const { e2bApiKey, e2bTemplateId, invokeTimeoutMs, e2bInvokeGate } =
+    options;
 
   return {
     invokeWorkflow: async (
@@ -45,53 +48,78 @@ export function createInvokeWorkflowService(
         throw new ServiceError(500, 'Workflow code file not found');
       }
 
-      const runRow = await workflowRunRepo.insertPending(wf.id);
+      e2bInvokeGate.acquire();
 
+      let runRow:
+        | Awaited<
+            ReturnType<
+              ReturnType<typeof createWorkflowRunRepository>['insertPending']
+            >
+          >
+        | undefined;
       try {
-        const sandboxResult = await runWorkflowInSandbox({
-          source: code,
-          input: input ?? {},
-          apiKey: e2bApiKey,
-          templateId: e2bTemplateId,
-          timeoutMs: invokeTimeoutMs,
-        });
+        runRow = await workflowRunRepo.insertPending(wf.id);
 
-        if (sandboxResult.ok) {
+        try {
+          const sandboxResult = await runWorkflowInSandbox({
+            source: code,
+            input: input ?? {},
+            apiKey: e2bApiKey,
+            templateId: e2bTemplateId,
+            timeoutMs: invokeTimeoutMs,
+          });
+
+          if (sandboxResult.ok) {
+            await workflowRunRepo.updateResult(runRow.id, {
+              status: 'success',
+              result: sandboxResult.result,
+              error: null,
+            });
+            return {
+              runId: runRow.id,
+              status: 'success',
+              result: sandboxResult.result,
+            };
+          }
+
           await workflowRunRepo.updateResult(runRow.id, {
-            status: 'success',
-            result: sandboxResult.result,
-            error: null,
+            status: 'error',
+            result: null,
+            error: sandboxResult.error,
           });
           return {
             runId: runRow.id,
-            status: 'success',
-            result: sandboxResult.result,
+            status: 'error',
+            error: sandboxResult.error,
           };
+        } catch (err) {
+          if (err instanceof ServiceError) {
+            if (runRow) {
+              await workflowRunRepo.updateResult(runRow.id, {
+                status: 'error',
+                result: null,
+                error: err.message,
+              });
+            }
+            throw err;
+          }
+          const message =
+            err instanceof AuthenticationError
+              ? 'Sandbox authentication failed'
+              : err instanceof Error
+                ? err.message
+                : String(err);
+          if (runRow) {
+            await workflowRunRepo.updateResult(runRow.id, {
+              status: 'error',
+              result: null,
+              error: message,
+            });
+          }
+          throw new ServiceError(500, 'Workflow execution failed');
         }
-
-        await workflowRunRepo.updateResult(runRow.id, {
-          status: 'error',
-          result: null,
-          error: sandboxResult.error,
-        });
-        return {
-          runId: runRow.id,
-          status: 'error',
-          error: sandboxResult.error,
-        };
-      } catch (err) {
-        const message =
-          err instanceof AuthenticationError
-            ? 'Sandbox authentication failed'
-            : err instanceof Error
-              ? err.message
-              : String(err);
-        await workflowRunRepo.updateResult(runRow.id, {
-          status: 'error',
-          result: null,
-          error: message,
-        });
-        throw new ServiceError(500, 'Workflow execution failed');
+      } finally {
+        e2bInvokeGate.release();
       }
     },
   };

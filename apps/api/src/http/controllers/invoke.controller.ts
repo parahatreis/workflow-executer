@@ -40,6 +40,11 @@ export function createInvokeController(
         return reply.send(result);
       } catch (err) {
         if (err instanceof ServiceError) {
+          if (err.headers) {
+            for (const [key, value] of Object.entries(err.headers)) {
+              reply.header(key, value);
+            }
+          }
           return reply.status(err.statusCode).send(serviceErrorPayload(err));
         }
         throw err;
