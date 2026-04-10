@@ -6,6 +6,8 @@
  * - Exports an **async** function named {@link WORKFLOW_RUN_EXPORT}.
  */
 
+import type { WorkflowRunInput } from './types.js';
+
 /** Name of the required exported entrypoint. */
 export const WORKFLOW_RUN_EXPORT = 'run' as const;
 
@@ -13,7 +15,18 @@ export const WORKFLOW_RUN_EXPORT = 'run' as const;
 export const WORKFLOW_VALIDATION_ERROR_CODE = 'WORKFLOW_VALIDATION_FAILED' as const;
 
 /**
- * Input passed to `run` during validation smoke tests and (later) invocations.
- * Extend when the public invoke API defines a real payload shape.
+ * Input passed to `run` during validation smoke tests and invocations.
+ * Re-exported type from the versioned Zod schema in `schemas/workflows`.
  */
-export type WorkflowRunInput = Record<string, never>;
+export type { WorkflowRunInput };
+
+/**
+ * Stub passed to `run()` in Phase 4 smoke validation — matches {@link WorkflowRunInput} shape.
+ */
+export const WORKFLOW_RUN_INPUT_SMOKE_STUB = {
+  schemaVersion: 1 as const,
+  payload: {},
+  triggeredAt: '1970-01-01T00:00:00.000Z',
+  workflowId: '00000000-0000-0000-0000-000000000000',
+  invocationId: '00000000-0000-0000-0000-000000000001',
+} satisfies WorkflowRunInput;

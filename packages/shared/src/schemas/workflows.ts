@@ -52,10 +52,25 @@ export const workflowCodeResponseSchema = z.object({
   code: z.string(),
 });
 
-/** POST /w/:slug/invoke — slug is globally unique */
-export const invokeWorkflowRequestSchema = z.object({
-  input: z.record(z.unknown()).optional(),
+/** Current version for `WorkflowRunInput` passed to `run(input)`. */
+export const WORKFLOW_RUN_INPUT_SCHEMA_VERSION = 1 as const;
+
+/**
+ * Full input to `run()` during invoke (built server-side after parsing HTTP body as payload).
+ */
+export const workflowRunInputEnvelopeSchema = z.object({
+  schemaVersion: z.literal(WORKFLOW_RUN_INPUT_SCHEMA_VERSION),
+  payload: z.record(z.unknown()),
+  triggeredAt: z.string().min(1),
+  workflowId: uuidSchema,
+  invocationId: uuidSchema,
 });
+
+/**
+ * POST /w/:slug/invoke — request body is the **payload** object only (any JSON object keys).
+ * Validated after normalizing non-objects to `{}`.
+ */
+export const invokePayloadSchema = z.record(z.unknown());
 
 export const invokeWorkflowResponseSchema = z.object({
   runId: z.string().uuid(),
@@ -67,4 +82,18 @@ export const invokeWorkflowResponseSchema = z.object({
 /** Workflow row with optional generated trigger URL (create/detail). */
 export const workflowRowWithInvokeUrlSchema = workflowRowSchema.extend({
   invokeUrl: z.string().url().optional(),
+});
+
+/** Single row from `workflow_runs`. */
+export const workflowRunRowSchema = z.object({
+  id: z.string().uuid(),
+  workflowId: z.string().uuid(),
+  status: z.enum(['pending', 'success', 'error']),
+  result: z.unknown().nullable().optional(),
+  error: z.string().nullable().optional(),
+  createdAt: z.string(),
+});
+
+export const workflowRunsListResponseSchema = z.object({
+  runs: z.array(workflowRunRowSchema),
 });

@@ -1,5 +1,9 @@
 import { AuthenticationError } from '@e2b/sdk';
 import type { InvokeWorkflowResponse } from 'shared';
+import {
+  WORKFLOW_RUN_INPUT_SCHEMA_VERSION,
+  workflowRunInputEnvelopeSchema,
+} from 'shared';
 import { ServiceError } from '../errors.js';
 import { createE2bInvokeGate } from '../lib/e2bInvokeGate.js';
 import type { createWorkflowRepository } from '../repositories/workflow.repository.js';
@@ -24,7 +28,7 @@ export function createInvokeWorkflowService(
   return {
     invokeWorkflow: async (
       slug: string,
-      input: unknown
+      payload: Record<string, unknown>
     ): Promise<InvokeWorkflowResponse> => {
       if (!e2bApiKey) {
         throw new ServiceError(
@@ -60,10 +64,18 @@ export function createInvokeWorkflowService(
       try {
         runRow = await workflowRunRepo.insertPending(wf.id);
 
+        const envelope = workflowRunInputEnvelopeSchema.parse({
+          schemaVersion: WORKFLOW_RUN_INPUT_SCHEMA_VERSION,
+          payload,
+          triggeredAt: new Date().toISOString(),
+          workflowId: wf.id,
+          invocationId: runRow.id,
+        });
+
         try {
           const sandboxResult = await runWorkflowInSandbox({
             source: code,
-            input: input ?? {},
+            input: envelope,
             apiKey: e2bApiKey,
             templateId: e2bTemplateId,
             timeoutMs: invokeTimeoutMs,

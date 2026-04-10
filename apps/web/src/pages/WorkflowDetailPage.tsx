@@ -4,6 +4,7 @@ import { Link, Navigate, useNavigate, useParams } from 'react-router-dom';
 import {
   workflowCodeResponseSchema,
   workflowRowWithInvokeUrlSchema,
+  workflowRunsListResponseSchema,
 } from 'shared';
 import { api, formatApiError } from '../lib/api';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -23,6 +24,7 @@ export function WorkflowDetailPage() {
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [expandedRunId, setExpandedRunId] = useState<string | null>(null);
 
   const wf = useQuery({
     queryKey: ['workflow', id],
@@ -42,6 +44,15 @@ export function WorkflowDetailPage() {
     enabled: Boolean(id),
   });
 
+  const runsQ = useQuery({
+    queryKey: ['workflow-runs', id],
+    queryFn: async () => {
+      const { data } = await api.get(`/workflows/${id}/runs`);
+      return workflowRunsListResponseSchema.parse(data);
+    },
+    enabled: Boolean(id),
+  });
+
   const delMutation = useMutation({
     mutationFn: async () => {
       await api.delete(`/workflows/${id}`);
@@ -51,6 +62,7 @@ export function WorkflowDetailPage() {
       void queryClient.invalidateQueries({ queryKey: ['workflows'] });
       void queryClient.removeQueries({ queryKey: ['workflow', id] });
       void queryClient.removeQueries({ queryKey: ['workflow-code', id] });
+      void queryClient.removeQueries({ queryKey: ['workflow-runs', id] });
       navigate('/');
     },
   });
@@ -104,7 +116,10 @@ export function WorkflowDetailPage() {
           <h2 className="font-medium text-indigo-900">Trigger API</h2>
           <p className="mt-1 text-indigo-800/90">
             <code className="rounded bg-white/80 px-1 py-0.5 text-xs">POST</code>{' '}
-            the URL below. Invoke succeeds only when status is{' '}
+            the URL below with a JSON body. The body is the{' '}
+            <strong>payload</strong> only (any JSON object; omit or use{' '}
+            <code className="rounded bg-white/80 px-1 py-0.5 text-xs">{}</code>{' '}
+            for an empty payload). Invoke succeeds only when status is{' '}
             <strong>active</strong> (draft returns 409).
           </p>
           <div className="mt-2 flex flex-wrap items-center gap-2">
@@ -118,6 +133,38 @@ export function WorkflowDetailPage() {
             >
               Copy
             </button>
+          </div>
+          <div className="mt-4 border-t border-indigo-200/80 pt-3">
+            <h3 className="text-xs font-semibold uppercase tracking-wide text-indigo-900/90">
+              run(input) envelope
+            </h3>
+            <p className="mt-1 text-indigo-800/90">
+              Your exported <code className="rounded bg-white/80 px-1 py-0.5 text-xs">run</code>{' '}
+              receives a single argument: a versioned object built by the server (not the raw POST
+              body):
+            </p>
+            <ul className="mt-2 list-inside list-disc space-y-1 text-indigo-800/90">
+              <li>
+                <code className="rounded bg-white/80 px-1 py-0.5 text-xs">schemaVersion</code> —{' '}
+                <code className="text-xs">1</code> (forward compatibility)
+              </li>
+              <li>
+                <code className="rounded bg-white/80 px-1 py-0.5 text-xs">payload</code> — your POST
+                JSON object (default <code className="text-xs">{}</code>)
+              </li>
+              <li>
+                <code className="rounded bg-white/80 px-1 py-0.5 text-xs">triggeredAt</code> — ISO
+                8601 timestamp when the run was started
+              </li>
+              <li>
+                <code className="rounded bg-white/80 px-1 py-0.5 text-xs">workflowId</code> — this
+                workflow&apos;s id
+              </li>
+              <li>
+                <code className="rounded bg-white/80 px-1 py-0.5 text-xs">invocationId</code> — this
+                run&apos;s id (same as the invoke response <code className="text-xs">runId</code>)
+              </li>
+            </ul>
           </div>
         </section>
       ) : null}
@@ -164,6 +211,83 @@ export function WorkflowDetailPage() {
           </pre>
         </section>
       )}
+
+      <section className="rounded-xl border border-gray-200 bg-white p-4 shadow-sm">
+        <h2 className="text-sm font-medium uppercase tracking-wide text-gray-500">
+          Invoke logs
+        </h2>
+        {runsQ.isLoading ? (
+          <p className="mt-3 text-sm text-gray-500">Loading runs…</p>
+        ) : runsQ.isError ? (
+          <p className="mt-3 text-sm text-red-600">
+            {formatApiError(runsQ.error)}
+          </p>
+        ) : runsQ.data && runsQ.data.runs.length === 0 ? (
+          <p className="mt-3 text-sm text-gray-500">No invocations yet.</p>
+        ) : (
+          <div className="mt-3 overflow-x-auto">
+            <table className="min-w-full text-left text-sm text-gray-800">
+              <thead>
+                <tr className="border-b border-gray-200 text-xs font-medium uppercase tracking-wide text-gray-500">
+                  <th className="py-2 pr-4">Time</th>
+                  <th className="py-2 pr-4">Status</th>
+                  <th className="py-2 pr-4">Error</th>
+                  <th className="py-2">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                {runsQ.data?.runs.map((run) => (
+                  <tr key={run.id} className="border-b border-gray-100 align-top">
+                    <td className="py-2 pr-4 whitespace-nowrap text-xs text-gray-600">
+                      {new Date(run.createdAt).toLocaleString()}
+                    </td>
+                    <td className="py-2 pr-4">
+                      <span
+                        className={
+                          run.status === 'success'
+                            ? 'text-green-700'
+                            : run.status === 'error'
+                              ? 'text-red-700'
+                              : 'text-amber-700'
+                        }
+                      >
+                        {run.status}
+                      </span>
+                    </td>
+                    <td className="py-2 pr-4 max-w-xs truncate text-xs text-gray-600" title={run.error ?? undefined}>
+                      {run.error ?? '—'}
+                    </td>
+                    <td className="py-2">
+                      {run.result !== undefined && run.result !== null ? (
+                        <>
+                          <button
+                            type="button"
+                            className="text-xs font-medium text-indigo-600 hover:text-indigo-800"
+                            onClick={() =>
+                              setExpandedRunId((cur) =>
+                                cur === run.id ? null : run.id
+                              )
+                            }
+                          >
+                            {expandedRunId === run.id ? 'Hide' : 'Show'} JSON
+                          </button>
+                          {expandedRunId === run.id ? (
+                            <pre className="mt-2 max-h-48 overflow-auto rounded bg-gray-50 p-2 text-xs text-gray-800">
+                              {JSON.stringify(run.result, null, 2)}
+                            </pre>
+                          ) : null}
+                        </>
+                      ) : (
+                        <span className="text-xs text-gray-400">—</span>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
     </div>
   );
 }

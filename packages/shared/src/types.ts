@@ -6,13 +6,16 @@ import {
 } from './schemas/users.js';
 import {
   createWorkflowRequestSchema,
-  invokeWorkflowRequestSchema,
+  invokePayloadSchema,
   invokeWorkflowResponseSchema,
   listWorkflowsQuerySchema,
   updateWorkflowRequestSchema,
   workflowCodeResponseSchema,
+  workflowRunInputEnvelopeSchema,
+  workflowRunRowSchema,
   workflowRowWithInvokeUrlSchema,
   workflowRowSchema,
+  workflowRunsListResponseSchema,
   workflowsListResponseSchema,
 } from './schemas/workflows.js';
 
@@ -26,6 +29,10 @@ export type ListWorkflowsQuery = z.infer<typeof listWorkflowsQuerySchema>;
 export type WorkflowRow = z.infer<typeof workflowRowSchema>;
 export type WorkflowsListResponse = z.infer<typeof workflowsListResponseSchema>;
 export type WorkflowCodeResponse = z.infer<typeof workflowCodeResponseSchema>;
-export type InvokeWorkflowRequest = z.infer<typeof invokeWorkflowRequestSchema>;
+/** POST /w/:slug/invoke JSON body (payload only). */
+export type InvokePayload = z.infer<typeof invokePayloadSchema>;
+export type WorkflowRunInput = z.infer<typeof workflowRunInputEnvelopeSchema>;
 export type InvokeWorkflowResponse = z.infer<typeof invokeWorkflowResponseSchema>;
 export type WorkflowRowWithInvokeUrl = z.infer<typeof workflowRowWithInvokeUrlSchema>;
+export type WorkflowRunRow = z.infer<typeof workflowRunRowSchema>;
+export type WorkflowRunsListResponse = z.infer<typeof workflowRunsListResponseSchema>;

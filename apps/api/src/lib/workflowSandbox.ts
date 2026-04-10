@@ -4,6 +4,7 @@ import {
   Sandbox,
   TimeoutError,
 } from '@e2b/sdk';
+import type { WorkflowRunInput } from 'shared';
 import { ServiceError } from '../errors.js';
 
 const WORK_DIR = '/tmp/trellis-workflow';
@@ -67,7 +68,7 @@ export type SandboxRunResult =
 
 export type RunWorkflowInSandboxParams = {
   source: string;
-  input: unknown;
+  input: WorkflowRunInput;
   apiKey: string;
   templateId?: string;
   /** Command + sandbox lifetime budget (ms). */
@@ -111,7 +112,7 @@ export async function runWorkflowInSandbox(
     await sandbox.files.write(`${WORK_DIR}/user-workflow.mjs`, source);
     await sandbox.files.write(
       `${WORK_DIR}/input.json`,
-      JSON.stringify(input ?? {})
+      JSON.stringify(input)
     );
     await sandbox.files.write(`${WORK_DIR}/run.mjs`, RUNNER_SOURCE);
 

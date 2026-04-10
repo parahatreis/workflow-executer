@@ -8,6 +8,7 @@ export async function registerWorkflowRoutes(
   app.get('/workflows', controller.list);
   app.post('/workflows', controller.create);
   app.get('/workflows/:id/code', controller.getCode);
+  app.get('/workflows/:id/runs', controller.listRuns);
   app.patch('/workflows/:id', controller.patch);
   app.delete('/workflows/:id', controller.remove);
   app.get('/workflows/:id', controller.getById);

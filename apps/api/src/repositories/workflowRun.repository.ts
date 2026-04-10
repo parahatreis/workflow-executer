@@ -1,9 +1,19 @@
-import { eq } from 'drizzle-orm';
+import { desc, eq } from 'drizzle-orm';
 import { workflowRuns } from 'shared/db';
 import type { AppDatabase } from '../db.js';
 
+const WORKFLOW_RUNS_LIST_LIMIT = 500;
+
 export function createWorkflowRunRepository(db: AppDatabase) {
   return {
+    findByWorkflowId: (workflowId: string) =>
+      db
+        .select()
+        .from(workflowRuns)
+        .where(eq(workflowRuns.workflowId, workflowId))
+        .orderBy(desc(workflowRuns.createdAt))
+        .limit(WORKFLOW_RUNS_LIST_LIMIT),
+
     insertPending: async (workflowId: string) => {
       const [row] = await db
         .insert(workflowRuns)

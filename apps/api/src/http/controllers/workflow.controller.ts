@@ -102,6 +102,23 @@ export function createWorkflowController(
       }
     },
 
+    listRuns: async (request: FastifyRequest, reply: FastifyReply) => {
+      const params = request.params as { id: string };
+      const id = uuidSchema.safeParse(params.id);
+      if (!id.success) {
+        return reply.status(400).send({ error: 'Invalid workflow id' });
+      }
+      try {
+        const runs = await workflowService.listWorkflowRuns(id.data);
+        return reply.send({ runs });
+      } catch (err) {
+        if (err instanceof ServiceError) {
+          return reply.status(err.statusCode).send(serviceErrorPayload(err));
+        }
+        throw err;
+      }
+    },
+
     getById: async (request: FastifyRequest, reply: FastifyReply) => {
       const params = request.params as { id: string };
       const id = uuidSchema.safeParse(params.id);

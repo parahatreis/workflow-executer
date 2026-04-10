@@ -1,4 +1,5 @@
 import { parentPort, workerData } from 'node:worker_threads';
+import { WORKFLOW_RUN_INPUT_SMOKE_STUB } from 'shared';
 
 const { code } = workerData as { code: string };
 
@@ -6,14 +7,13 @@ async function main(): Promise<void> {
   const dataUrl =
     'data:text/javascript;charset=utf-8,' + encodeURIComponent(code);
   const mod = (await import(dataUrl)) as {
-    run?: (input: Record<string, unknown>) => unknown;
+    run?: (input: typeof WORKFLOW_RUN_INPUT_SMOKE_STUB) => unknown;
   };
   const run = mod.run;
   if (typeof run !== 'function') {
     throw new Error('Module must export function run');
   }
-  const stub: Record<string, never> = {};
-  await run(stub);
+  await run(WORKFLOW_RUN_INPUT_SMOKE_STUB);
 }
 
 main()

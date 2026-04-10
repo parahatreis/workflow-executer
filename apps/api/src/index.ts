@@ -36,6 +36,7 @@ const userService = createUserService(userRepo);
 const workflowService = createWorkflowService(
   workflowRepo,
   userRepo,
+  workflowRunRepo,
   codeStorage,
   env.MAX_WORKFLOW_CODE_BYTES,
   env.WORKFLOW_VALIDATE_TIMEOUT_MS

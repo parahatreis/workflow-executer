@@ -1,9 +1,11 @@
 import type { CreateWorkflowRequest, UpdateWorkflowRequest } from 'shared';
+import { workflowRuns } from 'shared/db';
 import { ServiceError } from '../errors.js';
 import { validateWorkflowCode } from '../lib/validateWorkflowCode.js';
+import type { WorkflowCodeStorage } from '../lib/workflowCodeStorage.js';
 import type { createUserRepository } from '../repositories/user.repository.js';
 import type { createWorkflowRepository } from '../repositories/workflow.repository.js';
-import type { WorkflowCodeStorage } from '../lib/workflowCodeStorage.js';
+import type { createWorkflowRunRepository } from '../repositories/workflowRun.repository.js';
 
 function isPgUniqueViolation(err: unknown): boolean {
   const msg = err instanceof Error ? err.message : String(err);
@@ -25,9 +27,26 @@ function assertCodeSize(code: string, maxBytes: number): void {
   }
 }
 
+type WorkflowRunRow = typeof workflowRuns.$inferSelect;
+
+function serializeWorkflowRunRow(row: WorkflowRunRow) {
+  return {
+    id: row.id,
+    workflowId: row.workflowId,
+    status: row.status,
+    result: row.result ?? undefined,
+    error: row.error ?? undefined,
+    createdAt:
+      row.createdAt instanceof Date
+        ? row.createdAt.toISOString()
+        : String(row.createdAt),
+  };
+}
+
 export function createWorkflowService(
   workflowRepo: ReturnType<typeof createWorkflowRepository>,
   userRepo: ReturnType<typeof createUserRepository>,
+  workflowRunRepo: ReturnType<typeof createWorkflowRunRepository>,
   codeStorage: WorkflowCodeStorage,
   maxCodeBytes: number,
   workflowValidateTimeoutMs: number
@@ -56,6 +75,15 @@ export function createWorkflowService(
         throw new ServiceError(404, 'Workflow code file not found');
       }
       return { code };
+    },
+
+    listWorkflowRuns: async (workflowId: string) => {
+      const wf = await workflowRepo.findById(workflowId);
+      if (!wf) {
+        throw new ServiceError(404, 'Workflow not found');
+      }
+      const rows = await workflowRunRepo.findByWorkflowId(workflowId);
+      return rows.map(serializeWorkflowRunRow);
     },
 
     createWorkflow: async (input: CreateWorkflowRequest) => {
