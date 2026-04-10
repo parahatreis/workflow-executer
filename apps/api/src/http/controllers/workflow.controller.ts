@@ -8,6 +8,13 @@ import {
 import { ServiceError } from '../../errors.js';
 import { createWorkflowService } from '../../services/workflow.service.js';
 
+function serviceErrorPayload(err: ServiceError) {
+  return {
+    error: err.message,
+    ...(err.body ?? {}),
+  };
+}
+
 export function createWorkflowController(
   workflowService: ReturnType<typeof createWorkflowService>
 ) {
@@ -40,7 +47,7 @@ export function createWorkflowController(
         return reply.status(201).send(row);
       } catch (err) {
         if (err instanceof ServiceError) {
-          return reply.status(err.statusCode).send({ error: err.message });
+          return reply.status(err.statusCode).send(serviceErrorPayload(err));
         }
         throw err;
       }
@@ -64,7 +71,7 @@ export function createWorkflowController(
         return reply.send(row);
       } catch (err) {
         if (err instanceof ServiceError) {
-          return reply.status(err.statusCode).send({ error: err.message });
+          return reply.status(err.statusCode).send(serviceErrorPayload(err));
         }
         throw err;
       }
@@ -81,7 +88,7 @@ export function createWorkflowController(
         return reply.send(payload);
       } catch (err) {
         if (err instanceof ServiceError) {
-          return reply.status(err.statusCode).send({ error: err.message });
+          return reply.status(err.statusCode).send(serviceErrorPayload(err));
         }
         throw err;
       }
@@ -98,7 +105,7 @@ export function createWorkflowController(
         return reply.send(row);
       } catch (err) {
         if (err instanceof ServiceError) {
-          return reply.status(err.statusCode).send({ error: err.message });
+          return reply.status(err.statusCode).send(serviceErrorPayload(err));
         }
         throw err;
       }

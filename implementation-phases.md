@@ -48,7 +48,41 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ---
 
-## Phase 5 — Public workflow API and developer surface
+## Phase 5 — Homepage and workflow management UI
+
+### Routing and data
+
+- **Homepage — workflow list:** Fetch and display all workflows belonging to the current user. Each workflow card/row is clickable and navigates to a **Workflow Details** page (`/workflows/:id`).
+- **"Add workflow" button:** A prominent call-to-action on the homepage that navigates to the **Add Workflow** page (`/workflows/new`).
+- **Routing split:** Two distinct routes exist:
+  - `/workflows/new` — create a new workflow.
+  - `/workflows/:id/edit` — update an existing workflow.
+- **Shared form components:** Both routes render the same underlying form components (code editor, name/description fields, action buttons, etc.). Each component accepts props or reads context to distinguish *create* vs *update* mode and adjusts accordingly (e.g. pre-filling fields, changing the submit label from "Create" to "Save changes", conditionally showing a delete option).
+- Wire form submission to the backend APIs from Phase 3 (create / update endpoints).
+
+### Design system and theme
+
+- **Light mode by default.** The app ships in light mode; do not enable dark mode unless the user explicitly requests it later. Set Tailwind's `darkMode` strategy to `'class'` so it is opt-in, but do not apply the `dark` class at launch.
+- **Neutral, minimal palette.** Use white/off-white backgrounds (`white`, `gray-50`), dark-gray text (`gray-900` / `gray-700`), and a single accent colour (e.g. `indigo-600`) for primary actions. Avoid heavy gradients or decorative colour.
+- **Consistent spacing scale.** Follow an 8 px base unit throughout (Tailwind's default spacing scale). Sections use generous padding; cards use `p-6`; inline elements use `gap-2` / `gap-4`.
+- **Typography.** One font family (system-ui or Inter). Clear hierarchy: page titles `text-2xl font-semibold`, section labels `text-sm font-medium text-gray-500 uppercase tracking-wide`, body `text-sm text-gray-700`.
+
+### UI/UX best practices
+
+- **Empty state:** When a user has no workflows, show a centred illustration or icon, a short explanation ("You haven't created any workflows yet"), and the primary "Add workflow" CTA — no blank white space.
+- **Loading state:** Use skeleton cards (not spinners) while the workflow list is fetching to prevent layout shift.
+- **Error state:** Inline, dismissable banners for API errors; field-level validation messages beneath each input (not alert dialogs).
+- **Optimistic UI:** After creating or updating a workflow, update the list immediately via TanStack Query's cache invalidation rather than waiting for a full refetch.
+- **Accessible interactions:** All interactive elements meet WCAG AA contrast; focus rings are visible; buttons have descriptive `aria-label` values where icon-only.
+- **Keyboard nav:** The workflow list is navigable by keyboard; forms are tab-ordered logically.
+- **Confirmation on destructive actions:** Show an inline confirmation step (e.g. a "Are you sure?" popover, not a browser dialog) before deleting a workflow.
+- **Responsive layout:** Single-column on mobile, 2–3 column card grid on ≥ md breakpoint.
+
+**Exit criteria:** Homepage lists real workflows from the DB; clicking one opens its detail/edit page; "Add workflow" opens a blank form; both routes share the same component tree with mode-aware conditionals; the app renders in light mode by default with no dark-mode artefacts; all empty, loading, and error states are handled; UI passes a basic accessibility check.
+
+---
+
+## Phase 6 — Public workflow API and developer surface
 
 - Implement the **HTTP API** that will invoke a workflow (the one users will call from their systems).
 - Return stable response shapes for success and failure.
@@ -58,7 +92,7 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ---
 
-## Phase 6 — Sandbox execution and trigger logging
+## Phase 7 — Sandbox execution and trigger logging
 
 - Integrate **e2b** (or the chosen sandbox) for **isolated** execution.
 - On invoke: load code from `<workflow_id>.js`, run in sandbox with a **hard time limit** (e.g. no execution longer than one minute).
@@ -69,7 +103,7 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ---
 
-## Phase 7 — Rate limiting and abuse protection
+## Phase 8 — Rate limiting and abuse protection
 
 - Add a **default rate limiter** on the public invoke endpoint (addressing high volume, e.g. spikes toward ~1000 req/min).
 - Structure configuration so **per-workflow or per-tenant customization** can be added later without rewriting the limiter.
@@ -78,7 +112,7 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ---
 
-## Phase 8 — Libraries and isolation (hardening)
+## Phase 9 — Libraries and isolation (hardening)
 
 - Define how **third-party libraries** are handled inside the sandbox (allowed list, bundling policy, or “no arbitrary installs” — align with e2b constraints).
 - Ensure isolation assumptions (filesystem, network if any) match the security model.
@@ -87,7 +121,7 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 ---
 
-## Phase 9 — Future extensions (out of initial scope)
+## Phase 10 — Future extensions (out of initial scope)
 
 - **Object storage:** Replace or mirror local `<workflow_id>.js` files with **AWS S3** (same keying by `workflow_id`).
 - **Auth:** Add authentication and authorization when product requirements land.
@@ -99,11 +133,12 @@ This document breaks the [plan](./plan.md) into ordered phases. Each phase build
 
 | Concern                     | Where it lands                    |
 | --------------------------- | --------------------------------- |
-| `packages/shared` workspace | Phase 2 (types, Zod, cross-app contracts) |
-| Long code save path         | Phase 3 (with Phase 4 validation) |
-| Clear errors on API failure | Phases 5–6                        |
-| Rate limiting               | Phase 7                           |
-| Sandbox timeout (≤ 1 min)   | Phase 6                           |
-| Trade-offs from plan        | Phases 4, 6, 7, 8                 |
+| `packages/shared` workspace | Phase 2 (types, Zod, cross-app contracts)  |
+| Long code save path         | Phase 3 (with Phase 4 validation)          |
+| Workflow management UI      | Phase 5 (list, add, update, shared forms)  |
+| Clear errors on API failure | Phases 6–7                                 |
+| Rate limiting               | Phase 8                                    |
+| Sandbox timeout (≤ 1 min)   | Phase 7                                    |
+| Trade-offs from plan        | Phases 4, 7, 8, 9                          |
 
 Use this file together with [plan](./plan.md) for sequencing work and tracking completion.

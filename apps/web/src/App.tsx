@@ -7,7 +7,7 @@ import {
   workflowRowSchema,
 } from 'shared';
 import { useAppStore } from './store/useAppStore';
-import { api } from './lib/api';
+import { api, formatApiError } from './lib/api';
 import './App.css';
 
 const defaultWorkflow = `// Workflow code\nexport async function run() {\n  return { ok: true };\n}\n`;
@@ -179,9 +179,7 @@ function App() {
 
           {saveMutation.isError && (
             <p className="error" role="alert">
-              {saveMutation.error instanceof Error
-                ? saveMutation.error.message
-                : 'Save failed'}
+              {formatApiError(saveMutation.error)}
             </p>
           )}
 

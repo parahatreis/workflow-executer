@@ -29,7 +29,8 @@ const workflowService = createWorkflowService(
   workflowRepo,
   userRepo,
   codeStorage,
-  env.MAX_WORKFLOW_CODE_BYTES
+  env.MAX_WORKFLOW_CODE_BYTES,
+  env.WORKFLOW_VALIDATE_TIMEOUT_MS
 );
 const userController = createUserController(userService);
 const workflowController = createWorkflowController(workflowService);

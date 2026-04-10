@@ -1,5 +1,6 @@
 import type { CreateWorkflowRequest, UpdateWorkflowRequest } from 'shared';
 import { ServiceError } from '../errors.js';
+import { validateWorkflowCode } from '../lib/validateWorkflowCode.js';
 import type { createUserRepository } from '../repositories/user.repository.js';
 import type { createWorkflowRepository } from '../repositories/workflow.repository.js';
 import type { WorkflowCodeStorage } from '../lib/workflowCodeStorage.js';
@@ -28,7 +29,8 @@ export function createWorkflowService(
   workflowRepo: ReturnType<typeof createWorkflowRepository>,
   userRepo: ReturnType<typeof createUserRepository>,
   codeStorage: WorkflowCodeStorage,
-  maxCodeBytes: number
+  maxCodeBytes: number,
+  workflowValidateTimeoutMs: number
 ) {
   return {
     listWorkflows: (userId?: string) =>
@@ -58,6 +60,9 @@ export function createWorkflowService(
 
     createWorkflow: async (input: CreateWorkflowRequest) => {
       assertCodeSize(input.code, maxCodeBytes);
+      await validateWorkflowCode(input.code, {
+        smokeTimeoutMs: workflowValidateTimeoutMs,
+      });
       const owner = await userRepo.findById(input.userId);
       if (!owner) {
         throw new ServiceError(400, 'Invalid userId');
@@ -96,6 +101,9 @@ export function createWorkflowService(
       }
       if (input.code !== undefined) {
         assertCodeSize(input.code, maxCodeBytes);
+        await validateWorkflowCode(input.code, {
+          smokeTimeoutMs: workflowValidateTimeoutMs,
+        });
       }
 
       const dbPatch: {

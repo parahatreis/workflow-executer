@@ -13,12 +13,13 @@
     "db:seed": "dotenv -e ../../.env -- tsx src/seed.ts"
   },
   "dependencies": {
-    "shared": "*",
     "@fastify/cors": "^10.0.2",
+    "acorn": "^8.16.0",
     "dotenv": "^16.4.7",
     "drizzle-orm": "^0.38.3",
     "fastify": "^5.2.1",
     "pg": "^8.13.1",
+    "shared": "*",
     "zod": "^3.24.1"
   },
   "devDependencies": {

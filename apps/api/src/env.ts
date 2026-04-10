@@ -10,6 +10,8 @@ const envSchema = z.object({
   WORKFLOW_CODE_DIR: z.string().min(1).default('data/workflow-code'),
   /** Max UTF-8 byte length for workflow source (JSON body limit should exceed this). */
   MAX_WORKFLOW_CODE_BYTES: z.coerce.number().int().positive().default(1_048_576),
+  /** Max time for Phase 4 smoke execution of `run()` (dynamic import + await). */
+  WORKFLOW_VALIDATE_TIMEOUT_MS: z.coerce.number().int().positive().default(2_000),
 });
 
 export type Env = z.infer<typeof envSchema> & {
