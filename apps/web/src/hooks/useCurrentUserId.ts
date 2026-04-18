@@ -3,7 +3,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { usersListResponseSchema, uuidSchema } from 'shared';
 import { api } from '../lib/api';
 
-const STORAGE_KEY = 'trellis.userId';
+const STORAGE_KEY = 'workflow-executor.userId';
 
 function parseEnvUserId(): string | null {
   const raw = import.meta.env.VITE_DEFAULT_USER_ID as string | undefined;

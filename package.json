@@ -1,5 +1,5 @@
 {
-  "name": "trellis-fun-project",
+  "name": "workflow-executor",
   "private": true,
   "workspaces": [
     "apps/*",

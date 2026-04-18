@@ -7,7 +7,7 @@ import {
 import type { WorkflowRunInput } from 'shared';
 import { ServiceError } from '../errors.js';
 
-const WORK_DIR = '/tmp/trellis-workflow';
+const WORK_DIR = '/tmp/workflow-executor';
 
 /** Bootstrap: load user module, run `run(input)`, write JSON result. */
 const RUNNER_SOURCE = `
